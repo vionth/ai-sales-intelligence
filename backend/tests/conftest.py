@@ -1,0 +1,33 @@
+import os
+from pathlib import Path
+
+import pytest
+from dotenv import dotenv_values
+
+BACKEND = Path(__file__).resolve().parents[1]
+env = {**dotenv_values(BACKEND.parent / ".env"), **os.environ}
+# Tests only ever touch the test database, never the development one.
+os.environ["DATABASE_URL"] = env["TEST_DATABASE_URL"]
+os.environ["JWT_SECRET"] = env["JWT_SECRET"]
+
+
+@pytest.fixture(scope="session")
+def schema():
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
+
+
+@pytest.fixture
+def client(schema):
+    from fastapi.testclient import TestClient
+    from sqlalchemy import text
+
+    from app.db.session import get_engine
+    from app.main import app
+
+    with get_engine().begin() as conn:
+        conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
+    with TestClient(app) as test_client:
+        yield test_client
