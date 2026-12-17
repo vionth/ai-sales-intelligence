@@ -38,3 +38,9 @@ def test_pdf_handles_long_tables_charts_and_values():
                 {"title": "Empty", "table": []}, {"title": "Zeros", "table": [{"label": "a", "value": 0}]}],
     )
     assert len(PdfReader(io.BytesIO(to_pdf("x", [long]))).pages) > 3
+
+
+def test_pdf_chart_labels_are_not_cut_short():
+    name = "Segment B: not recent, infrequent, low spend"
+    section = Section(title="S", charts=[{"title": "T", "table": [{"label": name, "value": 1}]}])
+    assert name in PdfReader(io.BytesIO(to_pdf("x", [section]))).pages[0].extract_text()

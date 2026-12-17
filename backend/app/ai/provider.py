@@ -35,7 +35,7 @@ class LLMProvider(Protocol):
 class ClaudeProvider:
     def __init__(self, api_key: str | None, model: str) -> None:
         # With no key the SDK looks for its own environment variables or a sign-in profile.
-        self.client = anthropic.Anthropic(api_key=api_key, timeout=60.0)
+        self.client = anthropic.Anthropic(api_key=api_key or None, timeout=60.0)
         self.model = model
 
     def plan_query(self, context: str, question: str, history: History) -> QueryPlan:

@@ -71,3 +71,11 @@ def test_bad_tokens_are_rejected(client, make_token):
 
 def test_missing_token_is_rejected(client):
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_password_guessing_is_slowed_down(client):
+    client.post("/api/auth/register", json=CREDS)
+    wrong = {**CREDS, "password": "wrong-password"}
+    codes = [client.post("/api/auth/login", json=wrong).status_code for _ in range(11)]
+    assert codes == [401] * 10 + [429]
+    assert client.post("/api/auth/login", json={**CREDS, "email": "other@example.com"}).status_code == 401

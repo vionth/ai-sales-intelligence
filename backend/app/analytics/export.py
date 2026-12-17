@@ -12,7 +12,7 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.analytics.charts import COLOR
 
@@ -76,7 +76,9 @@ def _bar_chart(rows: list[dict]) -> Drawing:
     horizontal = len(rows) <= _MAX_HORIZONTAL_BARS
     height = 30 + 18 * len(rows) if horizontal else 180
     chart = HorizontalBarChart() if horizontal else VerticalBarChart()
-    chart.x, chart.y = (130, 20) if horizontal else (50, 20)
+    labels = [str(row["label"])[:48] for row in rows]
+    # Room on the left for the longest name beside its bar.
+    chart.x, chart.y = (min(220, max(90, 5 * max(map(len, labels)))), 20) if horizontal else (50, 20)
     chart.width, chart.height = _WIDTH - chart.x - 10, height - 30
     chart.data = [values[::-1] if horizontal else values]
     chart.bars[0].fillColor = colors.HexColor(COLOR)
@@ -84,7 +86,6 @@ def _bar_chart(rows: list[dict]) -> Drawing:
     chart.valueAxis.valueMin = min(0, *values)
     chart.valueAxis.valueMax = max(0, *values) or 1
     chart.valueAxis.labelTextFormat = lambda v: f"{v:,.0f}"
-    labels = [str(row["label"])[:24] for row in rows]
     step = max(1, len(labels) // 8)
     chart.categoryAxis.categoryNames = (
         labels[::-1] if horizontal else [label if i % step == 0 else "" for i, label in enumerate(labels)]
@@ -110,7 +111,8 @@ def to_pdf(filename: str, sections: list[Section]) -> bytes:
         story += [text(line, styles["BodyText"]) for line in section.summary]
         for chart in section.charts:
             if chart["table"]:
-                story += [text(chart["title"], styles["Heading2"]), _bar_chart(chart["table"])]
+                # A heading must not be left behind on the page before its chart.
+                story.append(KeepTogether([text(chart["title"], styles["Heading2"]), _bar_chart(chart["table"])]))
         for table in section.tables:
             story.append(text(table["title"], styles["Heading2"]))
             data = [[text(v, cell) for v in row] for row in [table["columns"], *table["rows"]]]

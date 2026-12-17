@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.api.schemas import LoginRequest, RegisterRequest, TokenOut, UserOut
+from app.core.rate_limit import limit
 from app.core.security import create_token
 from app.db.models import User
 from app.db.session import get_db
@@ -21,6 +22,8 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> User:
 
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenOut:
+    # Slows password guessing against one account.
+    limit(f"login:{body.email}", allowed=10, seconds=300)
     user = auth.authenticate(db, body.email, body.password)
     if user is None:
         raise HTTPException(401, "Wrong email or password")
