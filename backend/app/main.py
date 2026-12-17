@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import literal, select
 from sqlalchemy.orm import Session
 
-from app.api import analyses, auth, chat, datasets
+from app.api import analyses, auth, chat, datasets, reports
 from app.core.errors import register_error_handlers
 from app.core.limits import RequestSizeLimit
 from app.core.logging import configure_logging
@@ -16,6 +16,7 @@ app.include_router(auth.router)
 app.include_router(datasets.router)
 app.include_router(analyses.router)
 app.include_router(chat.router)
+app.include_router(reports.router)
 
 
 @app.get("/api/health")

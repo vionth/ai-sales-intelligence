@@ -5,6 +5,7 @@ import { getDataset, setMapping } from '../api/datasets'
 import { CleaningReport } from '../components/CleaningReport'
 import { MappingForm } from '../components/MappingForm'
 import { PreviewTable } from '../components/PreviewTable'
+import { ReportDownloads } from '../components/ReportDownloads'
 
 export function DatasetPage() {
   const id = Number(useParams().id)
@@ -37,6 +38,7 @@ export function DatasetPage() {
           ))}
         </nav>
       )}
+      {dataset.status === 'ready' && <ReportDownloads datasetId={id} />}
       {dataset.summary && <CleaningReport summary={dataset.summary} unavailable={dataset.unavailable} />}
       <PreviewTable columns={dataset.columns} rows={dataset.preview} />
       <MappingForm

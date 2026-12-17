@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { me, stubApi } from './test-utils'
 
@@ -98,5 +98,23 @@ describe('datasets', () => {
     expect(screen.getByRole('link', { name: 'Unusual sales' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Customer segments' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Churn risk' })).not.toBeInTheDocument()
+  })
+
+  it('downloads a report with the session token', async () => {
+    const fetchMock = stubApi({
+      '/api/auth/me': me,
+      '/api/datasets/7': () => Response.json(imported),
+      '/api/datasets/7/report?format=pdf': () => new Response('%PDF'),
+    })
+    URL.createObjectURL = vi.fn(() => 'blob:report')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    window.history.pushState({}, '', '/datasets/7')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Download PDF report' }))
+    await vi.waitFor(() => expect(click).toHaveBeenCalled())
+    const [, init] = fetchMock.mock.calls.find(([path]) => path === '/api/datasets/7/report?format=pdf')!
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t')
+    click.mockRestore()
   })
 })
