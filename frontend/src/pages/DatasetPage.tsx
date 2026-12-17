@@ -14,7 +14,7 @@ export function DatasetPage() {
       setMapping(id, input.mapping, input.dateOrder),
     onSuccess: (updated) => {
       // Everything computed from the old rows is now wrong.
-      queryClient.removeQueries({ queryKey: ['dataset', id] })
+      queryClient.removeQueries({ queryKey: ['dataset', id], predicate: (query) => query.queryKey.length > 2 })
       queryClient.setQueryData(['dataset', id], updated)
       queryClient.invalidateQueries({ queryKey: ['datasets'] })
     },
