@@ -26,7 +26,7 @@ const imported = {
   summary: {
     rows_read: 3,
     rows_imported: 2,
-    removed: { empty: 0, duplicate: 0, bad_date: 1, bad_amount: 0 },
+    removed: { empty: 0, total_row: 0, duplicate: 0, bad_date: 1, bad_amount: 0 },
     duplicates_kept: 0,
     negative_amounts: 0,
   },

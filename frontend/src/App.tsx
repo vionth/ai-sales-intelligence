@@ -5,6 +5,7 @@ import { ApiError } from './api/client'
 import { AuthProvider } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { DashboardPage } from './pages/DashboardPage'
 import { DatasetPage } from './pages/DatasetPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -41,6 +42,7 @@ export default function App() {
             >
               <Route path="/" element={<HomePage />} />
               <Route path="/datasets/:id" element={<DatasetPage />} />
+              <Route path="/datasets/:id/dashboard" element={<DashboardPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

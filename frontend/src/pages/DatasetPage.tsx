@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { getDataset, setMapping } from '../api/datasets'
 import { CleaningReport } from '../components/CleaningReport'
 import { MappingForm } from '../components/MappingForm'
@@ -13,6 +13,8 @@ export function DatasetPage() {
     mutationFn: (input: { mapping: Record<string, string>; dateOrder: string }) =>
       setMapping(id, input.mapping, input.dateOrder),
     onSuccess: (updated) => {
+      // Everything computed from the old rows is now wrong.
+      queryClient.removeQueries({ queryKey: ['dataset', id] })
       queryClient.setQueryData(['dataset', id], updated)
       queryClient.invalidateQueries({ queryKey: ['datasets'] })
     },
@@ -23,6 +25,11 @@ export function DatasetPage() {
   return (
     <>
       <h1>{dataset.filename}</h1>
+      {dataset.status === 'ready' && (
+        <p>
+          <Link to={`/datasets/${id}/dashboard`}>View dashboard</Link>
+        </p>
+      )}
       {dataset.summary && <CleaningReport summary={dataset.summary} unavailable={dataset.unavailable} />}
       <PreviewTable columns={dataset.columns} rows={dataset.preview} />
       <MappingForm

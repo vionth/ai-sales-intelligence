@@ -1,3 +1,4 @@
+import pandas as pd
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
@@ -49,6 +50,14 @@ def import_rows(db: Session, dataset: Dataset, mapping: dict[str, str], date_ord
     dataset.status = "ready"
     db.commit()
     return dataset
+
+
+def load_records(db: Session, dataset_id: int) -> pd.DataFrame:
+    fields = ("order_id", "order_date", "customer_id", "product", "category", "region", "amount")
+    query = select(*(getattr(SalesRecord, f) for f in fields)).where(SalesRecord.dataset_id == dataset_id)
+    frame = pd.DataFrame(db.execute(query).all(), columns=list(fields))
+    frame["amount"] = frame["amount"].astype(float)
+    return frame
 
 
 def unavailable_modules(mapping: dict[str, str] | None) -> dict[str, str]:

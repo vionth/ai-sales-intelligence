@@ -1,10 +1,12 @@
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.analytics.cleaning import CleaningError, suggest_mapping
+from app.analytics.dashboard import build_charts, build_kpis
 from app.analytics.files import MAX_BYTES, FileError
 from app.api.deps import get_current_user
-from app.api.schemas import DatasetDetail, DatasetOut, MappingRequest
+from app.api.schemas import Chart, DatasetDetail, DatasetOut, Kpis, MappingRequest
 from app.db.models import Dataset, User
 from app.db.session import get_db
 from app.services import datasets
@@ -30,6 +32,12 @@ def _owned(db: Session, user: User, dataset_id: int, *, lock: bool = False) -> D
     if dataset is None:
         raise HTTPException(404, "Dataset not found")
     return dataset
+
+
+def _records(db: Session, user: User, dataset_id: int) -> pd.DataFrame:
+    if _owned(db, user, dataset_id).status != "ready":
+        raise HTTPException(409, "Import the data first")
+    return datasets.load_records(db, dataset_id)
 
 
 @router.post("", status_code=201, response_model=DatasetDetail)
@@ -70,3 +78,13 @@ def set_mapping(
     except (FileError, CleaningError) as exc:
         raise HTTPException(422, str(exc))
     return _detail(dataset)
+
+
+@router.get("/{dataset_id}/dashboard", response_model=Kpis)
+def dashboard(dataset_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    return build_kpis(_records(db, user, dataset_id))
+
+
+@router.get("/{dataset_id}/charts", response_model=list[Chart])
+def charts(dataset_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list:
+    return build_charts(_records(db, user, dataset_id))

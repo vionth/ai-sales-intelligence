@@ -42,7 +42,7 @@ def test_counts_what_it_removes():
     rows, summary = clean(table(["2026-01-05", "10"], ["", ""], ["31/02/2026", "10"]), MAPPING)
     assert summary["rows_read"] == 3
     assert summary["rows_imported"] == len(rows) == 1
-    assert summary["removed"] == {"empty": 1, "duplicate": 0, "bad_date": 1, "bad_amount": 0}
+    assert summary["removed"] == {"empty": 1, "total_row": 0, "duplicate": 0, "bad_date": 1, "bad_amount": 0}
 
 
 def test_duplicates_are_removed_only_with_an_order_id():
@@ -117,3 +117,48 @@ def test_one_impossible_date_among_many_is_just_a_bad_row():
 def test_amount_that_would_round_past_the_column_is_rejected(amount):
     _, summary = clean(table(["2026-01-05", amount], ["2026-01-05", "1"]), MAPPING)
     assert summary["removed"]["bad_amount"] == 1
+
+
+ITEM = {**MAPPING, "product": "Item"}
+
+
+@pytest.mark.parametrize("label", ["Total", "GRAND TOTAL:", "Sub-total", "subtotal"])
+def test_total_rows_are_not_counted_as_sales(label):
+    frame = table(["2026-01-05", "10", "Pen"], ["2026-01-05", "10", label], columns=("Date", "Total", "Item"))
+    rows, summary = clean(frame, ITEM)
+    assert list(rows["amount"]) == [10.0]
+    assert summary["removed"]["total_row"] == 1
+    assert summary["removed"]["bad_date"] == 0
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [["2026-01-05 Total", "10", ""], ["", "10", "Pen Total"]],
+    ids=["by-date", "by-product"],
+)
+def test_excel_group_subtotals_are_not_counted_as_sales(footer):
+    frame = table(["2026-01-05", "10", "Pen"], footer, columns=("Date", "Total", "Item"))
+    rows, summary = clean(frame, ITEM)
+    assert list(rows["amount"]) == [10.0]
+    assert summary["removed"]["total_row"] == 1
+
+
+@pytest.mark.parametrize(
+    "mapping,row",
+    [
+        ({**MAPPING, "product": "Item"}, ["2026-01-05", "10", "Colgate Total", ""]),
+        ({**MAPPING, "product": "Item", "order_id": "No"}, ["2026-01-05", "10", "TOTAL", "7"]),
+        (MAPPING, ["2026-01-05", "10", "Total", ""]),
+        ({**MAPPING, "product": "Item"}, ["2026-01-05", "10", "Total Care Shampoo", ""]),
+    ],
+    ids=["name-ends-in-total", "has-an-order-id", "unmapped-column", "name-starts-with-total"],
+)
+def test_real_sales_that_mention_total_are_kept(mapping, row):
+    rows, _ = clean(table(row, columns=("Date", "Total", "Item", "No")), mapping)
+    assert len(rows) == 1
+
+
+@pytest.mark.parametrize("bad", ["0202-01-05", "9999-12-31", "05/01/2099", "2026-01-05 approx"])
+def test_impossible_years_and_trailing_text_are_bad_dates(bad):
+    _, summary = clean(table(["2026-01-05 14:30", "1"], [bad, "1"]), MAPPING)
+    assert summary["removed"]["bad_date"] == 1

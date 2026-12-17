@@ -2,6 +2,7 @@ import type { Summary } from '../api/datasets'
 
 const REASONS = {
   empty: 'empty',
+  total_row: 'total line, not a sale',
   duplicate: 'exact duplicate',
   bad_date: 'unreadable date',
   bad_amount: 'unreadable amount',

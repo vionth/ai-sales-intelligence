@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -109,3 +110,22 @@ def test_huge_request_is_refused_before_it_is_read(client, sign_in, monkeypatch)
     r = upload(client, headers)
     assert r.status_code == 413
     assert r.json() == {"detail": "The request is too large"}
+
+
+def test_dashboard_and_charts_use_the_imported_rows(client, sign_in):
+    headers = sign_in()
+    created = upload(client, headers).json()
+    url = f"/api/datasets/{created['id']}"
+    assert client.get(f"{url}/dashboard", headers=headers).status_code == 409
+    client.post(f"{url}/mapping", headers=headers, json={"mapping": created["suggested_mapping"]})
+    kpis = client.get(f"{url}/dashboard", headers=headers).json()
+    assert (kpis["revenue"], kpis["orders"], kpis["customers"]) == (1500.5, 2, 2)
+    charts = client.get(f"{url}/charts", headers=headers).json()
+    assert [c["id"] for c in charts] == ["trend", "product"]
+
+
+@pytest.mark.parametrize("path", ["dashboard", "charts"])
+def test_dashboard_is_private(client, sign_in, path):
+    owner, other = sign_in(), sign_in("ravi@example.com")
+    dataset_id = upload(client, owner).json()["id"]
+    assert client.get(f"/api/datasets/{dataset_id}/{path}", headers=other).status_code == 404

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
@@ -54,3 +54,27 @@ class DatasetDetail(DatasetOut):
     date_order: str
     summary: dict | None
     unavailable: dict[str, str]
+
+
+class Kpis(BaseModel):
+    revenue: float
+    returns: float
+    rows: int
+    orders: int | None
+    average_order_value: float | None
+    customers: int | None
+    date_from: date
+    date_to: date
+
+
+class ChartRow(BaseModel):
+    label: str
+    value: float
+
+
+class Chart(BaseModel):
+    id: str
+    title: str
+    note: str | None
+    figure: dict
+    table: list[ChartRow]

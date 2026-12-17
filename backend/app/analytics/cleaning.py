@@ -26,8 +26,13 @@ _NUMBER = re.compile(r"-?(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3}|\d+)(\.\d+)?")
 _DECIMAL_COMMA = re.compile(r",\d{1,2}$|\.\d{3},|\.\d{3}\.")
 _DOTTED_THOUSANDS = re.compile(r"-?\d{1,3}\.\d{3}")
 _PLAIN_DECIMALS = re.compile(r"\.\d{1,2}$")
-_ISO_DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}([ T].*)?")
-_LOCAL_DATE = re.compile(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})( .*)?")
+_TOTAL_WORD = re.compile(r"\s*(grand[ -]?|sub[ -]?)?totals?\s*:?\s*", re.IGNORECASE)
+# Excel's subtotal rows are labelled "<group> Total".
+_GROUP_TOTAL = re.compile(r".*\stotal\s*:?\s*", re.IGNORECASE)
+_IDENTITY_FIELDS = ("order_id", "customer_id", "product")
+_EARLIEST_YEAR = 1990
+_ISO_DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}.*)?")
+_LOCAL_DATE = re.compile(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})( \d{1,2}:\d{2}.*)?")
 _NAMED_DATE_FORMATS = ("%d %b %Y", "%d-%b-%Y", "%d-%b-%y", "%d %B %Y", "%b %d, %Y", "%B %d, %Y")
 
 
@@ -46,6 +51,14 @@ def suggest_mapping(columns: list[str]) -> dict[str, str]:
 
 
 def _to_date(value: object, date_order: str) -> date | None:
+    parsed = _read_date(value, date_order)
+    # A mistyped year would stretch every chart across centuries.
+    if parsed is None or not _EARLIEST_YEAR <= parsed.year <= date.today().year + 1:
+        return None
+    return parsed
+
+
+def _read_date(value: object, date_order: str) -> date | None:
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -128,6 +141,22 @@ def _to_text(value: object) -> str | None:
     return str(value).strip()[:MAX_TEXT] or None
 
 
+def _total_rows(source: pd.DataFrame, mapping: dict[str, str]) -> pd.Series:
+    """Footer and subtotal rows, which would count the sales above them a second time."""
+    fields = [f for f in ("order_date", *TEXT_FIELDS) if f in mapping]
+    found = []
+    for values in source[[mapping[f] for f in fields]].itertuples(index=False, name=None):
+        cells = {f: v.strip() if isinstance(v, str) else v for f, v in zip(fields, values)}
+        # A real sale has a plain date, so a name such as "Colgate Total" stays.
+        dated = _to_date(cells["order_date"], "dmy") or _to_date(cells["order_date"], "mdy")
+        labels = [
+            f for f, v in cells.items()
+            if isinstance(v, str) and (_TOTAL_WORD.fullmatch(v) or (not dated and _GROUP_TOTAL.fullmatch(v)))
+        ]
+        found.append(bool(labels) and not any(cells.get(f) for f in _IDENTITY_FIELDS if f not in labels))
+    return pd.Series(found, index=source.index, dtype=bool)
+
+
 def _check_mapping(columns: list[str], mapping: dict[str, str]) -> None:
     unknown_fields = sorted(set(mapping) - set(FIELDS))
     if unknown_fields:
@@ -148,6 +177,8 @@ def clean(
     _check_mapping(list(frame.columns), mapping)
     empty = frame.apply(lambda column: column.astype(str).str.strip().eq("")).all(axis=1)
     source = frame[~empty]
+    total_row = _total_rows(source, mapping)
+    source = source[~total_row]
 
     duplicated = source.astype(str).duplicated()
     remove_duplicates = "order_id" in mapping
@@ -190,6 +221,7 @@ def clean(
         "rows_imported": len(rows),
         "removed": {
             "empty": int(empty.sum()),
+            "total_row": int(total_row.sum()),
             "duplicate": int(duplicated.sum()) if remove_duplicates else 0,
             "bad_date": int(bad_date.sum()),
             "bad_amount": int(bad_amount.sum()),

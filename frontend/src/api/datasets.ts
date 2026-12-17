@@ -11,7 +11,7 @@ export type Dataset = {
 export type Summary = {
   rows_read: number
   rows_imported: number
-  removed: { empty: number; duplicate: number; bad_date: number; bad_amount: number }
+  removed: { empty: number; total_row: number; duplicate: number; bad_date: number; bad_amount: number }
   duplicates_kept: number
   negative_amounts: number
 }
@@ -41,3 +41,26 @@ export const setMapping = (id: number, mapping: Record<string, string>, dateOrde
     method: 'POST',
     body: JSON.stringify({ mapping, date_order: dateOrder }),
   })
+
+export type Kpis = {
+  revenue: number
+  returns: number
+  rows: number
+  orders: number | null
+  average_order_value: number | null
+  customers: number | null
+  date_from: string
+  date_to: string
+}
+
+export type ChartData = {
+  id: string
+  title: string
+  note: string | null
+  figure: { data: object[]; layout: object }
+  table: { label: string; value: number }[]
+}
+
+export const getKpis = (id: number) => apiFetch<Kpis>(`/api/datasets/${id}/dashboard`)
+
+export const getCharts = (id: number) => apiFetch<ChartData[]>(`/api/datasets/${id}/charts`)
