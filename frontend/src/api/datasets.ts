@@ -64,3 +64,17 @@ export type ChartData = {
 export const getKpis = (id: number) => apiFetch<Kpis>(`/api/datasets/${id}/dashboard`)
 
 export const getCharts = (id: number) => apiFetch<ChartData[]>(`/api/datasets/${id}/charts`)
+
+export type Report = {
+  summary: string[]
+  charts: ChartData[]
+  tables: { title: string; columns: string[]; rows: string[][] }[]
+}
+
+export type Analysis = { id: number; type: string; created_at: string; report: Report }
+
+export const getAnalysis = (id: number, kind: string) =>
+  apiFetch<Analysis | null>(`/api/datasets/${id}/analyses/${kind}`)
+
+export const runAnalysis = (id: number, kind: string) =>
+  apiFetch<Analysis>(`/api/datasets/${id}/analyses/${kind}`, { method: 'POST' })

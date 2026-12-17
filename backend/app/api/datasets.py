@@ -27,15 +27,15 @@ def _detail(dataset: Dataset) -> DatasetDetail:
     )
 
 
-def _owned(db: Session, user: User, dataset_id: int, *, lock: bool = False) -> Dataset:
+def owned_dataset(db: Session, user: User, dataset_id: int, *, lock: bool = False) -> Dataset:
     dataset = datasets.find_dataset(db, user.id, dataset_id, lock=lock)
     if dataset is None:
         raise HTTPException(404, "Dataset not found")
     return dataset
 
 
-def _records(db: Session, user: User, dataset_id: int) -> pd.DataFrame:
-    if _owned(db, user, dataset_id).status != "ready":
+def imported_rows(db: Session, user: User, dataset_id: int) -> pd.DataFrame:
+    if owned_dataset(db, user, dataset_id).status != "ready":
         raise HTTPException(409, "Import the data first")
     return datasets.load_records(db, dataset_id)
 
@@ -62,7 +62,7 @@ def list_all(user: User = Depends(get_current_user), db: Session = Depends(get_d
 def detail(
     dataset_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> DatasetDetail:
-    return _detail(_owned(db, user, dataset_id))
+    return _detail(owned_dataset(db, user, dataset_id))
 
 
 @router.post("/{dataset_id}/mapping", response_model=DatasetDetail)
@@ -72,7 +72,7 @@ def set_mapping(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DatasetDetail:
-    dataset = _owned(db, user, dataset_id, lock=True)
+    dataset = owned_dataset(db, user, dataset_id, lock=True)
     try:
         datasets.import_rows(db, dataset, body.mapping, body.date_order)
     except (FileError, CleaningError) as exc:
@@ -82,9 +82,9 @@ def set_mapping(
 
 @router.get("/{dataset_id}/dashboard", response_model=Kpis)
 def dashboard(dataset_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
-    return build_kpis(_records(db, user, dataset_id))
+    return build_kpis(imported_rows(db, user, dataset_id))
 
 
 @router.get("/{dataset_id}/charts", response_model=list[Chart])
 def charts(dataset_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list:
-    return build_charts(_records(db, user, dataset_id))
+    return build_charts(imported_rows(db, user, dataset_id))

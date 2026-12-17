@@ -14,3 +14,5 @@ openpyxl==3.1.5
 pandas==3.1.2
 python-multipart==0.0.34
 plotly==7.2.0
+scikit-learn==1.10.0
+statsmodels==0.15.0

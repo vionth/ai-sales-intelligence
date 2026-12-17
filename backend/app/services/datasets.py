@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics.cleaning import clean
 from app.analytics.files import read_table
-from app.db.models import Dataset, SalesRecord
+from app.db.models import AnalysisRun, Dataset, SalesRecord
 
 PREVIEW_ROWS = 5
 _MODULE_NEEDS = {
@@ -42,6 +42,8 @@ def find_dataset(db: Session, user_id: int, dataset_id: int, *, lock: bool = Fal
 def import_rows(db: Session, dataset: Dataset, mapping: dict[str, str], date_order: str) -> Dataset:
     """Replace the dataset's rows. Nothing changes if the mapping is rejected."""
     rows, summary = clean(read_table(dataset.filename, dataset.raw_file), mapping, date_order)
+    # Saved results describe the old rows.
+    db.execute(delete(AnalysisRun).where(AnalysisRun.dataset_id == dataset.id))
     db.execute(delete(SalesRecord).where(SalesRecord.dataset_id == dataset.id))
     db.execute(insert(SalesRecord), [{**row, "dataset_id": dataset.id} for row in rows.to_dict("records")])
     dataset.mapping = mapping

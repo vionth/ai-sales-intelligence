@@ -74,6 +74,7 @@ th, td { border: 1px solid var(--rule); padding: 0.4rem 0.75rem; text-align: lef
 form.mapping { width: 100%; justify-items: start; }
 .fields { display: grid; gap: 1rem; width: 100%; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 
+.actions { display: flex; flex-wrap: wrap; gap: 1.5rem; }
 .kpis { display: grid; gap: 1rem; margin: 0; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
 .kpis div { padding: 1rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
 .kpis dd { margin: 0; font-family: var(--heading); font-size: 1.6rem; }

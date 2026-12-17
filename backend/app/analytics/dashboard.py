@@ -1,14 +1,12 @@
 """KPIs and Plotly charts, computed from a dataset's imported rows."""
-import json
 from datetime import date, timedelta
-from html import escape
 
 import pandas as pd
-import plotly.graph_objects as go
+
+from app.analytics.charts import bar_trace, line_trace, make_chart
 
 DAILY_UP_TO_DAYS = 62
 TOP = 10
-COLOR = "#17624a"
 
 
 def build_kpis(rows: pd.DataFrame) -> dict:
@@ -37,33 +35,8 @@ def _day(value: date) -> str:
 def _chart(chart_id: str, title: str, series: pd.Series, *, line: bool, note: str | None = None) -> dict:
     labels = [str(label) for label in series.index]
     values = [round(float(value), 2) for value in series]
-    # Plotly renders some HTML in labels, and these come from an uploaded file.
-    safe = [escape(label) for label in labels]
-    if line:
-        trace = go.Scatter(x=safe, y=values, mode="lines+markers", line={"color": COLOR, "width": 2},
-                           marker={"size": 8}, hovertemplate="%{x}: %{y:,.2f}<extra></extra>")
-    else:
-        trace = go.Bar(x=values, y=safe, orientation="h", marker={"color": COLOR},
-                       hovertemplate="%{y}: %{x:,.2f}<extra></extra>")
-    figure = go.Figure(trace)
-    grid = {"gridcolor": "#e1e8e5", "zerolinecolor": "#9db0a8"}
-    category = {"type": "category", "automargin": True, "showgrid": False}
-    figure.update_layout(
-        template="none",
-        margin={"l": 70, "r": 20, "t": 10, "b": 50},
-        height=320,
-        bargap=0.3,
-        xaxis=category if line else {**grid, "automargin": True},
-        # Largest bar on top.
-        yaxis={**grid, "automargin": True, "rangemode": "tozero"} if line else {**category, "autorange": "reversed"},
-    )
-    return {
-        "id": chart_id,
-        "title": title,
-        "note": note,
-        "figure": json.loads(figure.to_json()),
-        "table": [{"label": label, "value": value} for label, value in zip(labels, values)],
-    }
+    trace = line_trace(labels, values) if line else bar_trace(labels, values)
+    return make_chart(chart_id, title, [trace], list(zip(labels, values)), horizontal=not line, note=note)
 
 
 def _trend(rows: pd.DataFrame) -> dict:

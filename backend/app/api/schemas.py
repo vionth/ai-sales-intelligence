@@ -78,3 +78,24 @@ class Chart(BaseModel):
     note: str | None
     figure: dict
     table: list[ChartRow]
+
+
+class ReportTable(BaseModel):
+    title: str
+    columns: list[str]
+    rows: list[list[str]]
+
+
+class Report(BaseModel):
+    summary: list[str]
+    charts: list[Chart]
+    tables: list[ReportTable]
+
+
+class AnalysisOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: str
+    created_at: datetime
+    report: Report

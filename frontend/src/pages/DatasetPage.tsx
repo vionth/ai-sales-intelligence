@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { ANALYSES } from '../analyses'
 import { getDataset, setMapping } from '../api/datasets'
 import { CleaningReport } from '../components/CleaningReport'
 import { MappingForm } from '../components/MappingForm'
@@ -26,9 +27,14 @@ export function DatasetPage() {
     <>
       <h1>{dataset.filename}</h1>
       {dataset.status === 'ready' && (
-        <p>
+        <nav className="actions">
           <Link to={`/datasets/${id}/dashboard`}>View dashboard</Link>
-        </p>
+          {ANALYSES.map(({ kind, title }) => (
+            <Link key={kind} to={`/datasets/${id}/analyses/${kind}`}>
+              {title}
+            </Link>
+          ))}
+        </nav>
       )}
       {dataset.summary && <CleaningReport summary={dataset.summary} unavailable={dataset.unavailable} />}
       <PreviewTable columns={dataset.columns} rows={dataset.preview} />

@@ -1,7 +1,7 @@
 # Sales Intelligence
 
 AI-powered business intelligence and sales prediction: upload sales data, explore it, forecast
-sales and ask an AI analyst. Built in phases; accounts, upload, column mapping, data cleaning and the dashboard are done.
+sales and ask an AI analyst. Built in phases; accounts, upload, column mapping, data cleaning, the dashboard and sales forecasting are done.
 
 ## Requirements
 Python 3.13, Node 24 or newer, Docker.
