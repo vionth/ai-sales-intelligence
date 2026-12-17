@@ -61,6 +61,9 @@ def check_query(sql: str) -> str:
     if any(query.find_all(exp.Dot, exp.DPipe)):
         # DPipe joins text, which can be chained until a single value fills the server's memory.
         raise UnsafeQuery("The query uses an operator that is not allowed")
+    # "AS t(a)" renames columns, which would make the column check below compare the wrong names.
+    if any(alias.columns for alias in query.find_all(exp.TableAlias)):
+        raise UnsafeQuery("Renaming columns in an alias is not allowed")
     local_names = {cte.alias_or_name for cte in query.find_all(exp.CTE)}
     # System catalogs are always visible in Postgres, whatever a CTE elsewhere is called.
     names = local_names | {table.name for table in query.find_all(exp.Table)}

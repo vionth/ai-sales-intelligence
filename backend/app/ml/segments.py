@@ -6,7 +6,7 @@ from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 from app.analytics.charts import bar_trace, make_chart
-from app.analytics.report import money, report, table
+from app.analytics.report import AnalysisError, money, report, table
 from app.ml.customers import customer_figures, customer_sales
 
 MAX_SEGMENTS = 5
@@ -35,6 +35,8 @@ def segments(rows: pd.DataFrame) -> dict:
         score = silhouette_score(features, labels, sample_size=min(5000, len(features)), random_state=SEED)
         if best is None or score > best[0]:
             best = (float(score), labels)
+    if best is None:
+        raise AnalysisError("The customers are too alike to split into segments")
     score, labels = best
 
     figures["cluster"] = labels

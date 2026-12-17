@@ -113,3 +113,9 @@ def test_segment_labels_describe_the_typical_customer_not_the_average():
     occasional = [(f"small{c}", day, 20) for c in range(10) for day in (5, 40)]
     table = segments(sales(frequent + occasional))["report"]["tables"][0]
     assert table["rows"][0][0].startswith("Segment A: recent")
+
+
+def test_segments_explain_when_customers_are_all_alike():
+    rows = sales([(f"c{i}", i % 2 * 60, 100) for i in range(30)])
+    with pytest.raises(AnalysisError, match="alike"):
+        segments(rows)

@@ -56,6 +56,10 @@ def test_ordinary_analysis_queries_pass(sql):
         "SELECT sales.to_json FROM sales",
         "SELECT product || product FROM sales",
         "SELECT concat(product, product) FROM sales",
+        "WITH t(a) AS (SELECT amount AS lower FROM sales) SELECT t.lower FROM t",
+        "SELECT t.lower FROM (SELECT amount AS lower FROM sales) AS t(a)",
+        "WITH t(x) AS (SELECT order_id AS to_jsonb FROM sales) SELECT t.to_jsonb FROM t",
+        "SELECT s.lower FROM sales AS s(lower_is_not_here)",
     ],
 )
 def test_anything_else_is_refused(sql):
