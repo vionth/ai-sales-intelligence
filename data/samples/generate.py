@@ -1,4 +1,4 @@
-"""Write sales_sample.csv: two years of synthetic sales with a few deliberately bad rows.
+"""Write sales_sample.csv: three years of synthetic sales with a few deliberately bad rows.
 
 The data is invented and repeatable (fixed seed). Run: python data/samples/generate.py
 """
@@ -13,7 +13,7 @@ PRODUCTS = {
     "Home": {"Water bottle": 320, "Desk lamp": 780},
 }
 REGIONS = ["Tamil Nadu", "Karnataka", "Kerala", "Telangana", "Maharashtra"]
-START, DAYS = date(2024, 12, 1), 730
+START, DAYS = date(2023, 12, 1), 1096
 HEADER = ["Order ID", "Order Date", "Customer ID", "Product", "Category", "Region", "Quantity", "Unit Price", "Sales"]
 
 
@@ -22,12 +22,12 @@ def build_rows(seed: int = 42) -> list[list]:
     catalogue = [(category, name, price) for category, items in PRODUCTS.items() for name, price in items.items()]
     customers = [f"C{n:04d}" for n in range(1, 401)]
     # Some customers stop buying part way through, which churn prediction needs.
-    last_day = {c: DAYS if rng.random() > 0.3 else rng.randint(60, DAYS - 120) for c in customers}
+    last_day = {c: DAYS if rng.random() > 0.3 else rng.randint(60, DAYS) for c in customers}
     rows = []
     order = 1000
     for offset in range(DAYS):
         day = START + timedelta(days=offset)
-        growth = 1 + offset / DAYS * 0.5
+        growth = 1 + offset / DAYS * 0.6
         season = 1.6 if day.month in (10, 11) else 1.0
         weekend = 1.25 if day.weekday() >= 5 else 1.0
         active = [c for c in customers if last_day[c] >= offset]
@@ -39,6 +39,8 @@ def build_rows(seed: int = 42) -> list[list]:
                 f"SO-{order}", day.strftime("%d/%m/%Y"), rng.choice(active), product, category,
                 rng.choice(REGIONS), quantity, price, quantity * price,
             ])
+    for position, quantity in ((2000, 60), (4500, 45)):  # bulk orders, for anomaly detection
+        rows[position][6], rows[position][8] = quantity, quantity * rows[position][7]
     rows.insert(10, list(rows[9]))  # exact duplicate
     rows.insert(20, [""] * len(HEADER))  # empty row
     rows[30][1] = "not a date"

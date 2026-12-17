@@ -30,7 +30,7 @@ export function DatasetPage() {
         <nav className="actions">
           <Link to={`/datasets/${id}/dashboard`}>View dashboard</Link>
           <Link to={`/datasets/${id}/assistant`}>Ask your data</Link>
-          {ANALYSES.map(({ kind, title }) => (
+          {ANALYSES.filter(({ module }) => !module || !(module in dataset.unavailable)).map(({ kind, title }) => (
             <Link key={kind} to={`/datasets/${id}/analyses/${kind}`}>
               {title}
             </Link>

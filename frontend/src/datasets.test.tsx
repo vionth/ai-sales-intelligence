@@ -89,4 +89,14 @@ describe('datasets', () => {
     await userEvent.click(button)
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
   })
+
+  it('offers only the analyses this file supports', async () => {
+    stubApi({ '/api/auth/me': me, '/api/datasets/7': () => Response.json(imported) })
+    window.history.pushState({}, '', '/datasets/7')
+    render(<App />)
+    expect(await screen.findByRole('link', { name: 'Sales forecast' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Unusual sales' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Customer segments' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Churn risk' })).not.toBeInTheDocument()
+  })
 })

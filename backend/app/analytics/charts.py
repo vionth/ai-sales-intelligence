@@ -48,9 +48,12 @@ def make_chart(
     }
 
 
-def line_trace(labels: list[str], values: list, *, name: str = "", color: str = COLOR, dash: str = "solid"):
+def line_trace(
+    labels: list[str], values: list, *, name: str = "", color: str = COLOR, dash: str = "solid",
+    mode: str = "lines+markers",
+):
     return go.Scatter(
-        x=safe_labels(labels), y=values, name=name, mode="lines+markers",
+        x=safe_labels(labels), y=values, name=name, mode=mode,
         line={"color": color, "width": 2, "dash": dash}, marker={"size": 8},
         hovertemplate="%{x}: %{y:,.2f}<extra></extra>",
     )
