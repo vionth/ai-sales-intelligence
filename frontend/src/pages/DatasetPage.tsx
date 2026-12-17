@@ -29,6 +29,7 @@ export function DatasetPage() {
       {dataset.status === 'ready' && (
         <nav className="actions">
           <Link to={`/datasets/${id}/dashboard`}>View dashboard</Link>
+          <Link to={`/datasets/${id}/assistant`}>Ask your data</Link>
           {ANALYSES.map(({ kind, title }) => (
             <Link key={kind} to={`/datasets/${id}/analyses/${kind}`}>
               {title}

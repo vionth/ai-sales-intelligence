@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AnalysisPage } from './pages/AnalysisPage'
+import { AssistantPage } from './pages/AssistantPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DatasetPage } from './pages/DatasetPage'
 import { HomePage } from './pages/HomePage'
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/datasets/:id" element={<DatasetPage />} />
               <Route path="/datasets/:id/dashboard" element={<DashboardPage />} />
+              <Route path="/datasets/:id/assistant" element={<AssistantPage />} />
               <Route path="/datasets/:id/analyses/:kind" element={<AnalysisPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

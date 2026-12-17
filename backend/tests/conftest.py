@@ -3,12 +3,15 @@ from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values
+from sqlalchemy.engine import make_url
 
 BACKEND = Path(__file__).resolve().parents[1]
 env = {**dotenv_values(BACKEND.parent / ".env"), **os.environ}
 # Tests only ever touch the test database, never the development one.
 os.environ["DATABASE_URL"] = env["TEST_DATABASE_URL"]
 os.environ["JWT_SECRET"] = env["JWT_SECRET"]
+test_database = make_url(env["TEST_DATABASE_URL"]).database
+os.environ["AI_DATABASE_URL"] = make_url(env["AI_DATABASE_URL"]).set(database=test_database).render_as_string(False)
 
 
 @pytest.fixture(scope="session")

@@ -1,7 +1,7 @@
 # Sales Intelligence
 
 AI-powered business intelligence and sales prediction: upload sales data, explore it, forecast
-sales and ask an AI analyst. Built in phases; accounts, upload, column mapping, data cleaning, the dashboard and sales forecasting are done.
+sales and ask an AI analyst. Built in phases; accounts, upload, column mapping, data cleaning, the dashboard and sales forecasting and the AI assistant are done.
 
 ## Requirements
 Python 3.13, Node 24 or newer, Docker.
@@ -25,6 +25,13 @@ Python 3.13, Node 24 or newer, Docker.
 4. Frontend, from `frontend/`: `npm install`, then `npm run dev`
 
 Open http://localhost:5180. API docs are at http://localhost:8010/docs.
+
+## AI assistant
+Set `ANTHROPIC_API_KEY` in `.env` to use it; without a key everything else still works. The model
+(`claude-opus-5-5` by default, `LLM_MODEL` to change) writes one SQL query from your question and
+never sees your rows. The query is checked, then run by a separate read-only database user that can
+only see the dataset in question, with a 5 second time limit and a 200 row limit. Each question
+is a paid API call, so add a spending limit before putting the app online.
 
 ## Try it
 Register, upload `data/samples/sales_sample.csv` and import it with the suggested columns. The

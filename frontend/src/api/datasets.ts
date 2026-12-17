@@ -78,3 +78,18 @@ export const getAnalysis = (id: number, kind: string) =>
 
 export const runAnalysis = (id: number, kind: string) =>
   apiFetch<Analysis>(`/api/datasets/${id}/analyses/${kind}`, { method: 'POST' })
+
+export type ChatMessage = {
+  id: number
+  question: string
+  sql: string | null
+  explanation: string
+  columns: string[]
+  rows: string[][]
+  truncated: boolean
+}
+
+export const getChat = (id: number) => apiFetch<ChatMessage[]>(`/api/datasets/${id}/chat`)
+
+export const askQuestion = (id: number, question: string) =>
+  apiFetch<ChatMessage>(`/api/datasets/${id}/chat`, { method: 'POST', body: JSON.stringify({ question }) })

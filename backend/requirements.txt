@@ -16,3 +16,5 @@ python-multipart==0.0.34
 plotly==7.2.0
 scikit-learn==1.10.0
 statsmodels==0.15.0
+anthropic==2.22.0
+sqlglot==30.40.0

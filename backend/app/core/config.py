@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str = Field(min_length=32)
     jwt_expire_minutes: int = 60
+    # A separate, read-only database user that runs the AI assistant's queries.
+    ai_database_url: str
+    anthropic_api_key: str | None = None
+    llm_model: str = "claude-opus-5-5"
 
 
 @lru_cache

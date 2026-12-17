@@ -99,3 +99,21 @@ class AnalysisOut(BaseModel):
     type: str
     created_at: datetime
     report: Report
+
+
+class ChatRequest(BaseModel):
+    question: Annotated[str, BeforeValidator(lambda v: v.strip() if isinstance(v, str) else v)] = Field(
+        min_length=1, max_length=500
+    )
+
+
+class ChatOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    question: str
+    sql: str | None
+    explanation: str
+    columns: list[str]
+    rows: list[list[str]]
+    truncated: bool
