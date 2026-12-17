@@ -1,4 +1,5 @@
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
 
@@ -28,3 +29,28 @@ class UserOut(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class MappingRequest(BaseModel):
+    mapping: dict[str, str]
+    date_order: Literal["dmy", "mdy"] = "dmy"
+
+
+class DatasetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    filename: str
+    status: str
+    row_count: int
+    created_at: datetime
+
+
+class DatasetDetail(DatasetOut):
+    columns: list[str]
+    preview: list[dict[str, str]]
+    suggested_mapping: dict[str, str]
+    mapping: dict[str, str] | None
+    date_order: str
+    summary: dict | None
+    unavailable: dict[str, str]

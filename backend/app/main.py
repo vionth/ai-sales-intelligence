@@ -2,15 +2,18 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import literal, select
 from sqlalchemy.orm import Session
 
-from app.api import auth
+from app.api import auth, datasets
 from app.core.errors import register_error_handlers
+from app.core.limits import RequestSizeLimit
 from app.core.logging import configure_logging
 from app.db.session import get_db
 
 configure_logging()
 app = FastAPI(title="Sales Intelligence API")
 register_error_handlers(app)
+app.add_middleware(RequestSizeLimit)
 app.include_router(auth.router)
+app.include_router(datasets.router)
 
 
 @app.get("/api/health")

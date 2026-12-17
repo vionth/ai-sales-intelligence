@@ -2,18 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-
-const user = { id: 1, email: 'asha@example.com' }
-
-// Like the real API, /me only answers a request that carries the token.
-const me = (init: RequestInit) =>
-  new Headers(init.headers).get('Authorization') === 'Bearer t'
-    ? Response.json(user)
-    : Response.json({ detail: 'Not authenticated' }, { status: 401 })
-
-function stubApi(routes: Record<string, (init: RequestInit) => Response>) {
-  vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit) => routes[path](init)))
-}
+import { me, stubApi, user } from './test-utils'
 
 async function submit(button: string) {
   await userEvent.type(screen.getByLabelText('Email'), user.email)
@@ -31,6 +20,7 @@ describe('App', () => {
     stubApi({
       '/api/auth/login': () => Response.json({ access_token: 't', token_type: 'bearer' }),
       '/api/auth/me': me,
+      '/api/datasets': () => Response.json([]),
     })
     render(<App />)
     await submit('Log in')
@@ -43,6 +33,7 @@ describe('App', () => {
       '/api/auth/register': () => Response.json(user, { status: 201 }),
       '/api/auth/login': () => Response.json({ access_token: 't', token_type: 'bearer' }),
       '/api/auth/me': me,
+      '/api/datasets': () => Response.json([]),
     })
     window.history.pushState({}, '', '/register')
     render(<App />)

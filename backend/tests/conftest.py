@@ -31,3 +31,14 @@ def client(schema):
         conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def sign_in(client):
+    def _sign_in(email: str = "asha@example.com") -> dict[str, str]:
+        creds = {"email": email, "password": "correct-horse-1"}
+        client.post("/api/auth/register", json=creds)
+        token = client.post("/api/auth/login", json=creds).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    return _sign_in
