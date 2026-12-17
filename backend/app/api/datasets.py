@@ -27,15 +27,15 @@ def _detail(dataset: Dataset) -> DatasetDetail:
     )
 
 
-def owned_dataset(db: Session, user: User, dataset_id: int, *, lock: bool = False) -> Dataset:
+def owned_dataset(db: Session, user: User, dataset_id: int, *, lock: str | None = None) -> Dataset:
     dataset = datasets.find_dataset(db, user.id, dataset_id, lock=lock)
     if dataset is None:
         raise HTTPException(404, "Dataset not found")
     return dataset
 
 
-def imported_rows(db: Session, user: User, dataset_id: int) -> pd.DataFrame:
-    if owned_dataset(db, user, dataset_id).status != "ready":
+def imported_rows(db: Session, user: User, dataset_id: int, *, lock: str | None = None) -> pd.DataFrame:
+    if owned_dataset(db, user, dataset_id, lock=lock).status != "ready":
         raise HTTPException(409, "Import the data first")
     return datasets.load_records(db, dataset_id)
 
@@ -72,7 +72,7 @@ def set_mapping(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DatasetDetail:
-    dataset = owned_dataset(db, user, dataset_id, lock=True)
+    dataset = owned_dataset(db, user, dataset_id, lock="write")
     try:
         datasets.import_rows(db, dataset, body.mapping, body.date_order)
     except (FileError, CleaningError) as exc:

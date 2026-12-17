@@ -1,7 +1,11 @@
 from datetime import date, timedelta
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
+from app.db.session import get_engine
+from app.services import analyses
 from tests.integration.test_datasets import upload
 
 DAILY = b"Date,Total\n" + b"".join(
@@ -58,3 +62,16 @@ def test_analyses_are_private(client, sign_in, method):
     url = imported(client, owner)
     client.post(f"{url}/analyses/forecast", headers=owner)
     assert getattr(client, method)(f"{url}/analyses/forecast", headers=other).status_code == 404
+
+
+def test_data_cannot_be_replaced_while_an_analysis_runs(client, sign_in, monkeypatch):
+    headers = sign_in()
+    url = imported(client, headers)
+
+    def try_to_lock(rows):
+        with get_engine().connect() as other, pytest.raises(OperationalError):
+            other.execute(text("SELECT id FROM datasets FOR UPDATE NOWAIT"))
+        return {"metrics": {}, "report": {"summary": [], "charts": [], "tables": []}}
+
+    monkeypatch.setitem(analyses.ANALYSES, "forecast", try_to_lock)
+    assert client.post(f"{url}/analyses/forecast", headers=headers).status_code == 201

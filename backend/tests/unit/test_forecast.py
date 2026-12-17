@@ -70,3 +70,33 @@ def test_future_values_do_not_change_the_model_choice_window():
     assert {n: m["validation_mae"] for n, m in first["models"].items()} == {
         n: m["validation_mae"] for n, m in second["models"].items()
     }
+
+
+def number(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+def test_range_widens_further_ahead():
+    noise = [(-1) ** i * (i % 5) * 7 for i in range(36)]
+    result = forecast(monthly([v + n for v, n in zip(SEASONAL, noise)]))
+    widths = [number(high) - number(low) for _, _, low, high in result["report"]["tables"][0]["rows"]]
+    assert widths == sorted(widths)
+    assert widths[-1] > widths[0]
+
+
+def test_summary_never_prints_none():
+    summary = " ".join(forecast(monthly(SEASONAL[:22] + [0, 0]))["report"]["summary"])
+    assert "None" not in summary
+    assert "miss" in summary
+
+
+def test_months_without_sales_are_reported():
+    frame = monthly(SEASONAL)
+    gap = frame[~frame["order_date"].map(lambda d: (d.year, d.month) in {(2024, 3), (2024, 4)})]
+    assert "2 of 36 months had no sales" in " ".join(forecast(gap)["report"]["summary"])
+
+
+def test_mostly_empty_history_is_refused():
+    dates = pd.to_datetime(["2020-01-01", "2020-01-31", "2025-12-01", "2025-12-31"])
+    with pytest.raises(AnalysisError, match="no sales"):
+        forecast(rows(dates, [1.0] * 4))

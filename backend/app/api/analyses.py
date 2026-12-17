@@ -25,7 +25,8 @@ def run(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AnalysisRun:
-    rows = imported_rows(db, user, dataset_id)
+    # Held until the result is saved, so it cannot describe rows that were replaced meanwhile.
+    rows = imported_rows(db, user, dataset_id, lock="read")
     try:
         return analyses.run_analysis(db, dataset_id, kind, rows)
     except AnalysisError as exc:

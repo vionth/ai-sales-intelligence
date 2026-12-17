@@ -29,7 +29,11 @@ def period_series(rows: pd.DataFrame) -> tuple[pd.Series, str]:
         complete = periods[(periods.start_time >= first) & (periods.end_time.normalize() <= last)]
         if len(complete) >= MIN_PERIODS:
             totals = rows["amount"].groupby(days.dt.to_period(frequency)).sum()
-            return totals.reindex(complete, fill_value=0.0).astype(float), unit
+            filled = totals.reindex(complete)
+            empty = int(filled.isna().sum())
+            if empty > len(filled) / 2:
+                raise AnalysisError(f"Forecasting cannot work here: {empty} of {len(filled)} {unit}s have no sales")
+            return filled.fillna(0.0).astype(float), unit
     raise AnalysisError(f"Forecasting needs more history: at least {MIN_PERIODS} days of sales")
 
 
@@ -86,6 +90,25 @@ def _candidates(season: int, train_length: int) -> dict[str, Model]:
     return models
 
 
+def _range_by_step(model: Model, y: np.ndarray, index: pd.PeriodIndex, start: int, horizon: int) -> np.ndarray:
+    """Half-width of the range at each step, from forecasts replayed at every later cut-off."""
+    errors: list[list[float]] = [[] for _ in range(horizon)]
+    for cut in range(start, len(y)):
+        steps = min(horizon, len(y) - cut)
+        for step, miss in enumerate(y[cut : cut + steps] - model(y[:cut], steps, index[:cut])):
+            errors[step].append(miss)
+    spread: list[float] = []
+    for step, misses in enumerate(errors):
+        previous = spread[-1] if spread else 0.0
+        if len(misses) >= 2:
+            measured = 1.96 * float(np.sqrt(np.mean(np.square(misses))))
+        else:
+            # Too few replays this far ahead: grow the last width as a random walk would.
+            measured = previous * np.sqrt((step + 1) / step) if step else 1.96 * abs(misses[0])
+        spread.append(max(previous, measured))
+    return np.array(spread)
+
+
 def forecast(rows: pd.DataFrame) -> dict:
     series, unit = period_series(rows)
     _, season, horizon = UNITS[unit]
@@ -95,7 +118,7 @@ def forecast(rows: pd.DataFrame) -> dict:
     train = len(y) - 2 * holdout
 
     models = _candidates(season, train)
-    scores, errors = {}, {}
+    scores = {}
     for name, model in models.items():
         # Choose on the first window, then score on the later one the choice never saw.
         validation = y[train:-holdout] - model(y[:train], holdout, index[:train])
@@ -107,12 +130,10 @@ def forecast(rows: pd.DataFrame) -> dict:
             "test_rmse": round(float(np.sqrt((test**2).mean())), 2),
             "test_error_percent": round(float(np.abs(test).sum() / total * 100), 1) if total else None,
         }
-        errors[name] = np.concatenate([validation, test])
 
     chosen = min(scores, key=lambda name: scores[name]["validation_mae"])
     values = models[chosen](y, horizon, index)
-    # Typical range from the errors the chosen model made on periods it had not seen.
-    spread = 1.96 * float(np.sqrt((errors[chosen] ** 2).mean()))
+    spread = _range_by_step(models[chosen], y, index, train, horizon)
     low, high = values - spread, values + spread
     if y.min() >= 0:
         values, low, high = (np.clip(v, 0, None) for v in (values, low, high))
@@ -146,19 +167,27 @@ def _report(series, unit, future, values, low, high, metrics) -> dict:
     ]
     chart = make_chart(
         "forecast", f"Revenue forecast by {unit}", traces, list(zip(ahead, values)),
-        note="The shaded area is the likely range, based on how far past forecasts missed.",
+        note="The shaded area is a rough range from how far past forecasts missed. It is wider further ahead.",
     )
     chart["figure"]["layout"]["xaxis"]["categoryarray"] = safe_labels(past + ahead)
 
     chosen = metrics["chosen"]
     score, baseline = metrics["models"][chosen], metrics["models"][BASELINE]
     summary = [f"{chosen} was the most accurate model on the validation {unit}s."]
+    empty = int((series == 0).sum())
+    if empty:
+        summary.append(f"{empty} of {len(series)} {unit}s had no sales and are counted as zero.")
     if score["test_error_percent"] is not None:
         summary.append(f"On the {metrics['test_periods']} latest {unit}s it missed by {score['test_error_percent']}%.")
     if chosen == BASELINE or score["test_mae"] >= baseline["test_mae"]:
         summary.append("It does not beat repeating the last value, so treat this forecast with caution.")
-    else:
+    elif baseline["test_error_percent"] is not None:
         summary.append(f"Repeating the last value would have missed by {baseline['test_error_percent']}%.")
+    else:
+        summary.append(
+            f"Its average miss was {money(score['test_mae'])}, against {money(baseline['test_mae'])} "
+            "for repeating the last value."
+        )
 
     tables = [
         table(

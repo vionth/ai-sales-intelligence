@@ -34,9 +34,10 @@ def list_datasets(db: Session, user_id: int) -> list[Dataset]:
     return list(db.scalars(query))
 
 
-def find_dataset(db: Session, user_id: int, dataset_id: int, *, lock: bool = False) -> Dataset | None:
+def find_dataset(db: Session, user_id: int, dataset_id: int, *, lock: str | None = None) -> Dataset | None:
+    """`lock` is "write" to replace the rows, or "read" to stop them being replaced meanwhile."""
     query = select(Dataset).where(Dataset.id == dataset_id, Dataset.user_id == user_id)
-    return db.scalar(query.with_for_update() if lock else query)
+    return db.scalar(query.with_for_update(read=lock == "read") if lock else query)
 
 
 def import_rows(db: Session, dataset: Dataset, mapping: dict[str, str], date_order: str) -> Dataset:
