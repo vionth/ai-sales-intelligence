@@ -27,8 +27,11 @@ def client(schema):
     from fastapi.testclient import TestClient
     from sqlalchemy import text
 
+    from app.core.rate_limit import reset_limits
     from app.db.session import get_engine
     from app.main import app
+
+    reset_limits()
 
     with get_engine().begin() as conn:
         conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))

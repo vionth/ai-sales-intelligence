@@ -14,6 +14,9 @@ from app.ai.sql_guard import UnsafeQuery, check_query
         "SELECT CASE WHEN amount > 0 THEN 'sale' ELSE 'return' END, coalesce(region, '?') FROM sales "
         "WHERE product ILIKE '%pen%' AND extract(year FROM order_date) = 2026",
         "SELECT to_char(order_date, 'YYYY-MM') FROM sales UNION SELECT 'x'",
+        "SELECT s.region, t.total FROM sales s JOIN (SELECT region, sum(amount) AS total FROM sales GROUP BY 1) t "
+        "ON t.region = s.region",
+        "WITH m AS (SELECT product, sum(amount) AS total FROM sales GROUP BY 1) SELECT x.product, x.total FROM m x",
     ],
 )
 def test_ordinary_analysis_queries_pass(sql):
@@ -44,6 +47,15 @@ def test_ordinary_analysis_queries_pass(sql):
         "WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r) SELECT * FROM r",
         "WITH d AS (DELETE FROM sales RETURNING *) SELECT * FROM d",
         "WITH users AS (SELECT 1) SELECT * FROM public.users",
+        "SELECT * FROM (WITH pg_stat_activity AS (SELECT 1) SELECT 1) x, pg_stat_activity",
+        'WITH "PG_ROLES" AS (SELECT 1) SELECT * FROM PG_ROLES',
+        "SELECT s.row_to_json FROM sales s",
+        "SELECT x.pg_column_size FROM (SELECT 1 AS a) x",
+        "SELECT s.row_to_json FROM sales s, (SELECT 1 AS row_to_json) s2",
+        "SELECT (s).row_to_json FROM sales s",
+        "SELECT sales.to_json FROM sales",
+        "SELECT product || product FROM sales",
+        "SELECT concat(product, product) FROM sales",
     ],
 )
 def test_anything_else_is_refused(sql):

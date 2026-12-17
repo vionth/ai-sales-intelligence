@@ -10,6 +10,7 @@ from app.api.datasets import owned_dataset
 from app.api.deps import get_current_user
 from app.api.schemas import ChatOut, ChatRequest
 from app.core.config import get_settings
+from app.core.rate_limit import limit
 from app.db.models import ChatMessage, User
 from app.db.session import get_db
 from app.services import chat
@@ -39,6 +40,8 @@ def ask(
 ) -> ChatMessage:
     if owned_dataset(db, user, dataset_id).status != "ready":
         raise HTTPException(409, "Import the data first")
+    # Every question is a paid API call.
+    limit(f"chat:{user.id}", allowed=10, seconds=60)
     try:
         return chat.ask(db, provider, dataset_id, body.question)
     except LLMError as exc:

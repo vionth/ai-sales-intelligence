@@ -31,7 +31,8 @@ Open http://localhost:5180. API docs are at http://localhost:8010/docs.
 Set `ANTHROPIC_API_KEY` in `.env` to use it; without a key everything else still works. The model
 (`claude-opus-5-5` by default, `LLM_MODEL` to change) writes one SQL query from your question and
 never sees your rows. The query is checked, then run by a separate read-only database user that can
-only see the dataset in question, with a 5 second time limit and a 200 row limit. Each question
+only see the dataset in question, with limits on time, rows and columns. Each user can ask 10
+questions a minute. Each question
 is a paid API call, so add a spending limit before putting the app online.
 
 ## Try it

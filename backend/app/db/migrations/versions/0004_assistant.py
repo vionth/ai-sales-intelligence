@@ -32,11 +32,14 @@ def upgrade() -> None:
     )
 
     login = make_url(get_settings().ai_database_url)
+    # This migration makes the user read-only, which would break the app's own user.
+    if login.username == make_url(get_settings().database_url).username:
+        raise RuntimeError("AI_DATABASE_URL must use a different database user from DATABASE_URL")
     user = sql.Identifier(login.username)
     # Database users are shared by every database on the server, so it may exist already.
     if not op.get_bind().scalar(sa.text("SELECT 1 FROM pg_roles WHERE rolname = :name"), {"name": login.username}):
         _run(sql.SQL("CREATE ROLE {} LOGIN").format(user))
-    _run(sql.SQL("ALTER ROLE {} PASSWORD {}").format(user, sql.Literal(login.password)))
+    _run(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(user, sql.Literal(login.password)))
     for setting, value in (
         ("statement_timeout", "5s"),
         ("default_transaction_read_only", "on"),
@@ -63,3 +66,4 @@ def downgrade() -> None:
     op.execute("GRANT EXECUTE ON FUNCTION pg_catalog.set_config(text, text, boolean) TO PUBLIC")
     op.execute("DROP SCHEMA ai CASCADE")
     op.drop_table("chat_messages")
+    _run(sql.SQL("ALTER ROLE {} NOLOGIN").format(sql.Identifier(make_url(get_settings().ai_database_url).username)))

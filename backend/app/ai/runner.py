@@ -9,6 +9,7 @@ from app.ai.sql_guard import check_query
 from app.core.config import get_settings
 
 ROW_LIMIT = 200
+COLUMN_LIMIT = 50
 
 
 class QueryFailed(RuntimeError):
@@ -38,6 +39,8 @@ def run_query(dataset_id: int, sql: str) -> tuple[list[str], list[list[str]], bo
             with connection.cursor(name="assistant") as cursor:
                 cursor.execute(query)
                 columns = [column.name for column in cursor.description]
+                if len(columns) > COLUMN_LIMIT:
+                    raise QueryFailed(f"The result has more than {COLUMN_LIMIT} columns. Ask a narrower question")
                 rows = cursor.fetchmany(ROW_LIMIT + 1)
     except psycopg.errors.QueryCanceled as exc:
         raise QueryFailed("That query took too long. Ask a narrower question") from exc

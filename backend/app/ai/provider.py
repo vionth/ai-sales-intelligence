@@ -47,7 +47,7 @@ class ClaudeProvider:
         try:
             response = self.client.beta.messages.parse(
                 model=self.model,
-                max_tokens=16000,
+                max_tokens=8000,
                 system=f"{INSTRUCTIONS}\n{context}",
                 messages=messages,
                 output_format=QueryPlan,

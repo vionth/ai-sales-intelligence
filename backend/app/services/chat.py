@@ -34,7 +34,13 @@ def list_messages(db: Session, dataset_id: int) -> list[ChatMessage]:
 
 
 def ask(db: Session, provider: LLMProvider, dataset_id: int, question: str) -> ChatMessage:
-    earlier = [(m.question, m.sql) for m in list_messages(db, dataset_id) if m.sql][-HISTORY:]
+    recent = (
+        select(ChatMessage.question, ChatMessage.sql)
+        .where(ChatMessage.dataset_id == dataset_id, ChatMessage.sql.is_not(None))
+        .order_by(ChatMessage.id.desc())
+        .limit(HISTORY)
+    )
+    earlier = [(q, sql) for q, sql in reversed(db.execute(recent).all())]
     plan = provider.plan_query(describe_dataset(db, dataset_id), question, earlier)
     columns, rows, truncated = run_query(dataset_id, plan.sql) if plan.sql else ([], [], False)
     message = ChatMessage(
